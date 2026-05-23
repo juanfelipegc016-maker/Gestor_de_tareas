@@ -1,8 +1,8 @@
-# 📋 KanFlow — Tablero Kanban Personal
+#  Gestor de tareas
 
 Aplicación web de gestión de proyectos con tablero Kanban, construida en HTML/CSS/JavaScript puro. Sin frameworks, sin dependencias — funciona abriendo el archivo directamente en el navegador, con persistencia local automática.
 
-## 🎯 Funcionalidades
+##  Funcionalidades
 
 | Funcionalidad | Detalle |
 |---------------|---------|
@@ -19,7 +19,7 @@ Aplicación web de gestión de proyectos con tablero Kanban, construida en HTML/
 | **Teclado** | `Enter` para guardar, `Escape` para cerrar modal |
 | **Modo oscuro** | Diseño oscuro profesional como IDE |
 
-## 🚀 Cómo Usar
+## Ejecutar
 
 ```bash
 git clone https://github.com/tu-usuario/03-kanflow-js.git
@@ -27,9 +27,9 @@ cd 03-kanflow-js
 # Abrir index.html en cualquier navegador moderno
 ```
 
-No requiere Node.js, npm, ni servidor web.
 
-## 🗂️ Estructura
+
+##  Estructura
 
 ```
 03-kanflow-js/
@@ -37,7 +37,7 @@ No requiere Node.js, npm, ni servidor web.
 └── README.md
 ```
 
-## 🛠️ Tecnologías y Conceptos Aplicados
+##  Tecnologías y Conceptos Aplicados
 
 **JavaScript (ES6+)**
 - Arquitectura MVC simple: estado central (`state`), funciones de CRUD, renderizado
@@ -54,7 +54,7 @@ No requiere Node.js, npm, ni servidor web.
 - Diseño responsive con `min-width` y `overflow-x: auto`
 - Pseudo-elementos y estados `::hover`, `:focus`
 
-## 📂 Modelo de Datos
+##  Modelo de Datos
 
 ```json
 {
@@ -73,9 +73,3 @@ No requiere Node.js, npm, ni servidor web.
   "counter": 2
 }
 ```
-
-## 👨‍💻 Autor
-
-**Juan Felipe González Castro**  
-Ingeniería de Sistemas · Universidad Libre · Bogotá, Colombia  
-📧 juanfelipegc016@gmail.com
