@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>KanFlow — Tablero de Proyectos</title>
+  <style>
+    /* ── Reset & Variables ──────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:         #0f1117;
+      --surface:    #1a1d27;
+      --surface2:   #22263a;
+      --border:     #2e3347;
+      --primary:    #6c63ff;
+      --primary-h:  #574fd6;
+      --success:    #2ec4b6;
+      --warning:    #f9a825;
+      --danger:     #ef5350;
+      --text:       #e8eaf0;
+      --muted:      #7b82a0;
+      --radius:     10px;
+      --col-w:      300px;
+      --shadow:     0 4px 20px rgba(0,0,0,0.35);
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── Topbar ─────────────────────────────────────────────── */
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 28px;
+      height: 58px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .logo { font-size: 1.25rem; font-weight: 700; color: var(--primary); letter-spacing: -0.5px; }
+    .logo span { color: var(--text); }
+    .topbar-actions { display: flex; gap: 10px; align-items: center; }
+
+    /* ── Botones ─────────────────────────────────────────────── */
+    .btn {
+      padding: 7px 16px;
+      border: none;
+      border-radius: 7px;
+      font-size: 0.87rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.18s, transform 0.1s;
+    }
+    .btn:active { transform: scale(0.96); }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-h); }
+    .btn-ghost {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+    .btn-ghost:hover { color: var(--text); border-color: var(--primary); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-sm { padding: 4px 10px; font-size: 0.8rem; }
+
+    /* ── Stats bar ──────────────────────────────────────────── */
+    .stats-bar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 28px;
+      display: flex;
+      gap: 28px;
+      flex-wrap: wrap;
+    }
+    .stat { display: flex; align-items: center; gap: 7px; font-size: 0.85rem; color: var(--muted); }
+    .stat strong { color: var(--text); font-size: 1rem; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; }
+    .dot-todo     { background: var(--warning); }
+    .dot-progress { background: var(--primary); }
+    .dot-review   { background: var(--success); }
+    .dot-done     { background: #4caf50; }
+
+    /* ── Buscador ────────────────────────────────────────────── */
+    .search-bar {
+      padding: 10px 28px;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      background: var(--bg);
+    }
+    .search-input {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      padding: 7px 14px;
+      font-size: 0.87rem;
+      width: 240px;
+      outline: none;
+      transition: border-color .2s;
+    }
+    .search-input:focus { border-color: var(--primary); }
+    .filter-select {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      padding: 7px 12px;
+      font-size: 0.87rem;
+      cursor: pointer;
+      outline: none;
+    }
+
+    /* ── Tablero ─────────────────────────────────────────────── */
+    .board {
+      flex: 1;
+      display: flex;
+      gap: 18px;
+      padding: 18px 28px 28px;
+      overflow-x: auto;
+      align-items: flex-start;
+    }
+
+    /* ── Columna ─────────────────────────────────────────────── */
+    .column {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      width: var(--col-w);
+      min-width: var(--col-w);
+      display: flex;
+      flex-direction: column;
+      max-height: calc(100vh - 195px);
+    }
+    .column-header {
+      padding: 14px 16px 10px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      background: var(--surface);
+      border-radius: var(--radius) var(--radius) 0 0;
+      z-index: 5;
+    }
+    .col-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 0.92rem;
+    }
+    .col-badge {
+      background: var(--surface2);
+      color: var(--muted);
+      border-radius: 12px;
+      padding: 1px 8px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      min-width: 22px;
+      text-align: center;
+    }
+    .col-indicator {
+      width: 3px;
+      height: 16px;
+      border-radius: 2px;
+    }
+    .ind-todo     { background: var(--warning); }
+    .ind-progress { background: var(--primary); }
+    .ind-review   { background: var(--success); }
+    .ind-done     { background: #4caf50; }
+
+    .cards-wrapper {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px 10px 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .cards-wrapper::-webkit-scrollbar { width: 5px; }
+    .cards-wrapper::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+    /* ── Agregar tarea ───────────────────────────────────────── */
+    .add-task-area { padding: 0 10px 10px; }
+    .btn-add-task {
+      width: 100%;
+      background: transparent;
+      border: 1px dashed var(--border);
+      border-radius: 8px;
+      color: var(--muted);
+      padding: 8px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: all .2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn-add-task:hover { border-color: var(--primary); color: var(--primary); background: rgba(108,99,255,0.06); }
+
+    /* ── Tarjeta ─────────────────────────────────────────────── */
+    .card {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 12px 13px;
+      cursor: grab;
+      transition: box-shadow .2s, border-color .2s, opacity .2s;
+      user-select: none;
+    }
+    .card:active { cursor: grabbing; }
+    .card.dragging { opacity: 0.4; }
+    .card.drag-over { border-color: var(--primary); box-shadow: 0 0 0 2px rgba(108,99,255,0.35); }
+    .card:hover { border-color: #3e4566; box-shadow: var(--shadow); }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 7px;
+    }
+    .card-title {
+      font-size: 0.9rem;
+      font-weight: 600;
+      line-height: 1.35;
+      flex: 1;
+      margin-right: 8px;
+    }
+    .card-actions { display: flex; gap: 4px; opacity: 0; transition: opacity .15s; }
+    .card:hover .card-actions { opacity: 1; }
+    .card-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 2px 4px;
+      border-radius: 4px;
+      font-size: 0.85rem;
+      color: var(--muted);
+      transition: background .15s, color .15s;
+    }
+    .card-btn:hover { background: var(--border); color: var(--text); }
+    .card-btn.del:hover { background: rgba(239,83,80,0.15); color: var(--danger); }
+
+    .card-desc {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 9px;
+      line-height: 1.4;
+    }
+
+    .card-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .card-tags { display: flex; gap: 4px; flex-wrap: wrap; }
+    .tag {
+      font-size: 0.7rem;
+      padding: 2px 7px;
+      border-radius: 10px;
+      font-weight: 600;
+    }
+    .tag-alta    { background: rgba(239,83,80,.18);  color: #ef9a9a; }
+    .tag-media   { background: rgba(249,168,37,.18); color: #ffd54f; }
+    .tag-baja    { background: rgba(46,196,182,.18); color: #80cbc4; }
+    .tag-custom  { background: rgba(108,99,255,.18); color: #b39ddb; }
+
+    .card-date {
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+    .card-date.vencida { color: var(--danger); font-weight: 600; }
+
+    /* ── Barra de progreso ──────────────────────────────────── */
+    .progress-bar {
+      height: 3px;
+      background: var(--border);
+      border-radius: 2px;
+      margin: 8px 0 2px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      border-radius: 2px;
+      background: var(--primary);
+      transition: width .4s;
+    }
+
+    /* ── Drop placeholder ───────────────────────────────────── */
+    .drop-placeholder {
+      height: 60px;
+      border: 2px dashed var(--primary);
+      border-radius: 9px;
+      opacity: 0.4;
+      pointer-events: none;
+    }
+
+    /* ── Modal ──────────────────────────────────────────────── */
+    .modal-overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.65);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 200;
+      animation: fadeIn .15s ease;
+    }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 26px;
+      width: min(480px, 94vw);
+      box-shadow: var(--shadow);
+      animation: slideUp .2s ease;
+    }
+    @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+    .modal h2 { font-size: 1.05rem; margin-bottom: 18px; color: var(--text); }
+
+    .form-group { margin-bottom: 14px; }
+    .form-group label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 5px; font-weight: 600; }
+    .form-group input,
+    .form-group textarea,
+    .form-group select {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      padding: 8px 12px;
+      font-size: 0.88rem;
+      outline: none;
+      transition: border-color .2s;
+      font-family: inherit;
+    }
+    .form-group input:focus,
+    .form-group textarea:focus,
+    .form-group select:focus { border-color: var(--primary); }
+    .form-group textarea { resize: vertical; min-height: 72px; }
+    .form-row { display: flex; gap: 12px; }
+    .form-row .form-group { flex: 1; }
+
+    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+
+    /* ── Toast ──────────────────────────────────────────────── */
+    .toast {
+      position: fixed; bottom: 24px; right: 24px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 11px 18px;
+      font-size: 0.87rem;
+      color: var(--text);
+      box-shadow: var(--shadow);
+      z-index: 300;
+      animation: slideIn .25s ease;
+    }
+    .toast.success { border-left: 3px solid #4caf50; }
+    .toast.danger  { border-left: 3px solid var(--danger); }
+    @keyframes slideIn { from { transform: translateX(60px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+    /* ── Empty column ───────────────────────────────────────── */
+    .empty-col { text-align: center; padding: 28px 0; color: var(--muted); font-size: 0.82rem; }
+  </style>
+</head>
+<body>
+
+<!-- Topbar -->
+<header class="topbar">
+  <div class="logo">Kan<span>Flow</span></div>
+  <div class="topbar-actions">
+    <button class="btn btn-ghost btn-sm" onclick="exportarJSON()">⬇ Exportar</button>
+    <button class="btn btn-primary btn-sm" onclick="abrirModalTarea(null)">+ Nueva Tarea</button>
+  </div>
+</header>
+
+<!-- Stats -->
+<div class="stats-bar" id="stats-bar"></div>
+
+<!-- Search -->
+<div class="search-bar">
+  <input class="search-input" id="search-input" placeholder="🔍  Buscar tarea..." oninput="renderBoard()"/>
+  <select class="filter-select" id="filter-prioridad" onchange="renderBoard()">
+    <option value="">Todas las prioridades</option>
+    <option value="alta">🔴 Alta</option>
+    <option value="media">🟡 Media</option>
+    <option value="baja">🟢 Baja</option>
+  </select>
+  <select class="filter-select" id="filter-etiqueta" onchange="renderBoard()">
+    <option value="">Todas las etiquetas</option>
+  </select>
+</div>
+
+<!-- Board -->
+<main class="board" id="board"></main>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modal" style="display:none" onclick="cerrarModal(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <h2 id="modal-title">Nueva Tarea</h2>
+    <div class="form-group">
+      <label>Título *</label>
+      <input id="f-titulo" placeholder="¿Qué hay que hacer?" maxlength="100"/>
+    </div>
+    <div class="form-group">
+      <label>Descripción</label>
+      <textarea id="f-desc" placeholder="Detalles adicionales..."></textarea>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Columna</label>
+        <select id="f-col">
+          <option value="todo">Por hacer</option>
+          <option value="progress">En progreso</option>
+          <option value="review">En revisión</option>
+          <option value="done">Completado</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Prioridad</label>
+        <select id="f-prio">
+          <option value="alta">Alta</option>
+          <option value="media" selected>Media</option>
+          <option value="baja">Baja</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Etiqueta</label>
+        <input id="f-tag" placeholder="ej: frontend, examen, bug"/>
+      </div>
+      <div class="form-group">
+        <label>Fecha límite</label>
+        <input type="date" id="f-fecha"/>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="cerrarModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarTarea()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════════════════════════════
+// ESTADO
+// ════════════════════════════════════════════════════════════
+
+const COLUMNAS = [
+  { id: "todo",     label: "📋 Por Hacer",    ind: "ind-todo"     },
+  { id: "progress", label: "🔄 En Progreso",  ind: "ind-progress" },
+  { id: "review",   label: "👀 En Revisión",  ind: "ind-review"   },
+  { id: "done",     label: "✅ Completado",   ind: "ind-done"     },
+];
+
+let state = {
+  tareas: [],
+  counter: 1,
+};
+
+let editandoId  = null;
+let dragId      = null;
+let dragOverCol = null;
+
+// ════════════════════════════════════════════════════════════
+// PERSISTENCIA (localStorage)
+// ════════════════════════════════════════════════════════════
+
+function guardarStorage() {
+  try { localStorage.setItem("kanflow_state", JSON.stringify(state)); } catch {}
+}
+
+function cargarStorage() {
+  try {
+    const raw = localStorage.getItem("kanflow_state");
+    if (raw) state = JSON.parse(raw);
+  } catch {}
+}
+
+// ════════════════════════════════════════════════════════════
+// CRUD
+// ════════════════════════════════════════════════════════════
+
+function crearTarea(datos) {
+  const t = {
+    id:       state.counter++,
+    titulo:   datos.titulo,
+    desc:     datos.desc     || "",
+    col:      datos.col      || "todo",
+    prioridad:datos.prioridad|| "media",
+    tag:      datos.tag      || "",
+    fecha:    datos.fecha    || "",
+    creado:   new Date().toISOString(),
+  };
+  state.tareas.unshift(t);
+  guardarStorage();
+  return t;
+}
+
+function actualizarTarea(id, datos) {
+  const idx = state.tareas.findIndex(t => t.id === id);
+  if (idx === -1) return;
+  state.tareas[idx] = { ...state.tareas[idx], ...datos };
+  guardarStorage();
+}
+
+function eliminarTarea(id) {
+  state.tareas = state.tareas.filter(t => t.id !== id);
+  guardarStorage();
+}
+
+function moverTarea(id, nuevaCol) {
+  actualizarTarea(id, { col: nuevaCol });
+}
+
+// ════════════════════════════════════════════════════════════
+// FILTROS
+// ════════════════════════════════════════════════════════════
+
+function tareasFiltradas() {
+  const q      = document.getElementById("search-input").value.trim().toLowerCase();
+  const prio   = document.getElementById("filter-prioridad").value;
+  const etiq   = document.getElementById("filter-etiqueta").value;
+
+  return state.tareas.filter(t => {
+    const matchQ    = !q || t.titulo.toLowerCase().includes(q) || t.desc.toLowerCase().includes(q);
+    const matchPrio = !prio  || t.prioridad === prio;
+    const matchTag  = !etiq  || t.tag === etiq;
+    return matchQ && matchPrio && matchTag;
+  });
+}
+
+function actualizarFiltroEtiquetas() {
+  const tags = [...new Set(state.tareas.map(t => t.tag).filter(Boolean))].sort();
+  const sel  = document.getElementById("filter-etiqueta");
+  const val  = sel.value;
+  sel.innerHTML = '<option value="">Todas las etiquetas</option>' +
+    tags.map(t => `<option value="${esc(t)}" ${t===val?"selected":""}>${esc(t)}</option>`).join("");
+}
+
+// ════════════════════════════════════════════════════════════
+// RENDER
+// ════════════════════════════════════════════════════════════
+
+function renderStats() {
+  const counts = {};
+  COLUMNAS.forEach(c => counts[c.id] = 0);
+  state.tareas.forEach(t => { if (counts[t.col] !== undefined) counts[t.col]++; });
+
+  const labels = { todo:"Por hacer", progress:"En progreso", review:"En revisión", done:"Completado" };
+  const dots   = { todo:"dot-todo", progress:"dot-progress", review:"dot-review", done:"dot-done" };
+
+  document.getElementById("stats-bar").innerHTML =
+    COLUMNAS.map(c => `
+      <div class="stat">
+        <span class="dot ${dots[c.id]}"></span>
+        <span>${labels[c.id]}: <strong>${counts[c.id]}</strong></span>
+      </div>
+    `).join("") +
+    `<div class="stat" style="margin-left:auto">
+       Total: <strong>${state.tareas.length}</strong>
+     </div>`;
+}
+
+function renderBoard() {
+  actualizarFiltroEtiquetas();
+  renderStats();
+
+  const filtradas = tareasFiltradas();
+  const board     = document.getElementById("board");
+  board.innerHTML = "";
+
+  COLUMNAS.forEach(col => {
+    const tareas = filtradas.filter(t => t.col === col.id);
+    const colEl  = document.createElement("div");
+    colEl.className  = "column";
+    colEl.dataset.col = col.id;
+    colEl.innerHTML   = columnHTML(col, tareas);
+
+    // Drag-over en la columna
+    colEl.addEventListener("dragover",  e => { e.preventDefault(); onDragOverCol(colEl, col.id); });
+    colEl.addEventListener("dragleave", e => { if (!colEl.contains(e.relatedTarget)) limpiarDragOver(); });
+    colEl.addEventListener("drop",      e => { e.preventDefault(); onDrop(col.id); });
+
+    board.appendChild(colEl);
+
+    // Bind drag events a las tarjetas
+    colEl.querySelectorAll(".card").forEach(card => {
+      const id = +card.dataset.id;
+      card.addEventListener("dragstart", () => onDragStart(id, card));
+      card.addEventListener("dragend",   () => onDragEnd(card));
+    });
+  });
+}
+
+function columnHTML(col, tareas) {
+  const total   = state.tareas.filter(t => t.col === col.id).length;
+  const done    = col.id === "done" ? tareas.length : 0;
+  const pct     = total ? Math.round(tareas.filter(t => t.col === "done").length / state.tareas.length * 100) : 0;
+
+  return `
+    <div class="column-header">
+      <div class="col-title">
+        <span class="col-indicator ${col.ind}"></span>
+        ${col.label}
+        <span class="col-badge">${total}</span>
+      </div>
+      <button class="btn btn-ghost btn-sm" onclick="abrirModalTarea('${col.id}')">+</button>
+    </div>
+    <div class="cards-wrapper">
+      ${tareas.length === 0
+        ? '<div class="empty-col">Sin tareas aquí</div>'
+        : tareas.map(t => cardHTML(t)).join("")}
+    </div>
+    <div class="add-task-area">
+      <button class="btn-add-task" onclick="abrirModalTarea('${col.id}')">
+        <span>＋</span> Agregar tarea
+      </button>
+    </div>
+  `;
+}
+
+function cardHTML(t) {
+  const hoy     = new Date().toISOString().slice(0, 10);
+  const vencida = t.fecha && t.fecha < hoy && t.col !== "done";
+  const fechaStr = t.fecha
+    ? `<span class="card-date ${vencida ? "vencida" : ""}">
+         ${vencida ? "⚠" : "📅"} ${formatFecha(t.fecha)}
+       </span>`
+    : "";
+
+  return `
+    <div class="card" draggable="true" data-id="${t.id}">
+      <div class="card-header">
+        <div class="card-title">${esc(t.titulo)}</div>
+        <div class="card-actions">
+          <button class="card-btn" title="Editar" onclick="editarTarea(${t.id})">✏️</button>
+          <button class="card-btn del" title="Eliminar" onclick="confirmDelete(${t.id})">🗑</button>
+        </div>
+      </div>
+      ${t.desc ? `<div class="card-desc">${esc(t.desc)}</div>` : ""}
+      <div class="card-footer">
+        <div class="card-tags">
+          <span class="tag tag-${t.prioridad}">${t.prioridad}</span>
+          ${t.tag ? `<span class="tag tag-custom">🏷 ${esc(t.tag)}</span>` : ""}
+        </div>
+        ${fechaStr}
+      </div>
+    </div>
+  `;
+}
+
+// ════════════════════════════════════════════════════════════
+// MODAL
+// ════════════════════════════════════════════════════════════
+
+function abrirModalTarea(colOrId) {
+  editandoId = null;
+  document.getElementById("modal-title").textContent = "Nueva Tarea";
+
+  // Si colOrId es string → es una columna para pre-seleccionar
+  const colDefault = typeof colOrId === "string" ? colOrId : "todo";
+  document.getElementById("f-titulo").value = "";
+  document.getElementById("f-desc").value   = "";
+  document.getElementById("f-col").value    = colDefault;
+  document.getElementById("f-prio").value   = "media";
+  document.getElementById("f-tag").value    = "";
+  document.getElementById("f-fecha").value  = "";
+  document.getElementById("modal").style.display = "flex";
+  setTimeout(() => document.getElementById("f-titulo").focus(), 50);
+}
+
+function editarTarea(id) {
+  const t = state.tareas.find(t => t.id === id);
+  if (!t) return;
+  editandoId = id;
+  document.getElementById("modal-title").textContent = "Editar Tarea";
+  document.getElementById("f-titulo").value = t.titulo;
+  document.getElementById("f-desc").value   = t.desc;
+  document.getElementById("f-col").value    = t.col;
+  document.getElementById("f-prio").value   = t.prioridad;
+  document.getElementById("f-tag").value    = t.tag;
+  document.getElementById("f-fecha").value  = t.fecha;
+  document.getElementById("modal").style.display = "flex";
+}
+
+function cerrarModal(e) {
+  if (e && e.target !== document.getElementById("modal")) return;
+  document.getElementById("modal").style.display = "none";
+  editandoId = null;
+}
+
+function guardarTarea() {
+  const titulo = document.getElementById("f-titulo").value.trim();
+  if (!titulo) {
+    document.getElementById("f-titulo").focus();
+    toast("El título es obligatorio", "danger");
+    return;
+  }
+  const datos = {
+    titulo,
+    desc:      document.getElementById("f-desc").value.trim(),
+    col:       document.getElementById("f-col").value,
+    prioridad: document.getElementById("f-prio").value,
+    tag:       document.getElementById("f-tag").value.trim(),
+    fecha:     document.getElementById("f-fecha").value,
+  };
+
+  if (editandoId !== null) {
+    actualizarTarea(editandoId, datos);
+    toast("Tarea actualizada ✓", "success");
+  } else {
+    crearTarea(datos);
+    toast("Tarea creada ✓", "success");
+  }
+  document.getElementById("modal").style.display = "none";
+  editandoId = null;
+  renderBoard();
+}
+
+function confirmDelete(id) {
+  const t = state.tareas.find(t => t.id === id);
+  if (!t) return;
+  if (confirm(`¿Eliminar "${t.titulo}"?`)) {
+    eliminarTarea(id);
+    toast("Tarea eliminada", "danger");
+    renderBoard();
+  }
+}
+
+// ════════════════════════════════════════════════════════════
+// DRAG & DROP
+// ════════════════════════════════════════════════════════════
+
+function onDragStart(id, card) {
+  dragId = id;
+  setTimeout(() => card.classList.add("dragging"), 0);
+}
+
+function onDragEnd(card) {
+  card.classList.remove("dragging");
+  limpiarDragOver();
+}
+
+function onDragOverCol(colEl, colId) {
+  if (dragOverCol === colId) return;
+  limpiarDragOver();
+  dragOverCol = colId;
+  const wrapper = colEl.querySelector(".cards-wrapper");
+  const ph = document.createElement("div");
+  ph.className = "drop-placeholder";
+  ph.id = "drop-ph";
+  wrapper.appendChild(ph);
+}
+
+function limpiarDragOver() {
+  dragOverCol = null;
+  document.getElementById("drop-ph")?.remove();
+}
+
+function onDrop(colId) {
+  limpiarDragOver();
+  if (dragId === null) return;
+  const t = state.tareas.find(t => t.id === dragId);
+  if (t && t.col !== colId) {
+    moverTarea(dragId, colId);
+    toast(`Tarea movida a "${COLUMNAS.find(c=>c.id===colId)?.label}"`, "success");
+    renderBoard();
+  }
+  dragId = null;
+}
+
+// ════════════════════════════════════════════════════════════
+// UTILIDADES
+// ════════════════════════════════════════════════════════════
+
+function esc(str) {
+  return String(str).replace(/[&<>"']/g, c =>
+    ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" })[c]);
+}
+
+function formatFecha(iso) {
+  if (!iso) return "";
+  const [y, m, d] = iso.split("-");
+  return `${d}/${m}/${y}`;
+}
+
+function toast(msg, tipo = "success") {
+  const el = document.createElement("div");
+  el.className = `toast ${tipo}`;
+  el.textContent = msg;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 2800);
+}
+
+function exportarJSON() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+  const a    = document.createElement("a");
+  a.href     = URL.createObjectURL(blob);
+  a.download = `kanflow_${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  toast("Datos exportados ✓");
+}
+
+// ════════════════════════════════════════════════════════════
+// TECLADO
+// ════════════════════════════════════════════════════════════
+
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") { document.getElementById("modal").style.display = "none"; editandoId = null; }
+  if (e.key === "Enter" && document.getElementById("modal").style.display !== "none") guardarTarea();
+});
+
+// ════════════════════════════════════════════════════════════
+// INIT
+// ════════════════════════════════════════════════════════════
+
+cargarStorage();
+
+// Tareas de ejemplo si no hay datos
+if (state.tareas.length === 0) {
+  const ejemplos = [
+    { titulo: "Diseñar modelo E-R del sistema", desc: "Incluir entidades, atributos y relaciones. Normalizar hasta 3FN.", col: "done", prioridad: "alta", tag: "BD", fecha: "" },
+    { titulo: "Implementar schema.sql en SQL Server", desc: "Crear tablas con PK, FK y constraints CHECK.", col: "done", prioridad: "alta", tag: "BD", fecha: "" },
+    { titulo: "Escribir stored procedures y triggers", desc: "sp_RegistrarViaje, sp_VenderTiquete, trigger de auditoría.", col: "progress", prioridad: "alta", tag: "BD", fecha: "" },
+    { titulo: "Pipeline EDA en Python", desc: "Carga, limpieza, 8 gráficas y exportación a Excel.", col: "progress", prioridad: "media", tag: "Python", fecha: "" },
+    { titulo: "Subir proyectos a GitHub", desc: "Crear repositorios con README profesional y commits descriptivos.", col: "todo", prioridad: "alta", tag: "Git", fecha: new Date(Date.now()+3*86400000).toISOString().slice(0,10) },
+    { titulo: "Actualizar hoja de vida con link de GitHub", desc: "", col: "todo", prioridad: "media", tag: "Personal", fecha: "" },
+    { titulo: "Revisar consultas Q4 y Q10 (CTE)", desc: "Comprobar que la CTE retorne los resultados esperados con los datos de prueba.", col: "review", prioridad: "baja", tag: "BD", fecha: "" },
+  ];
+  ejemplos.forEach(e => crearTarea(e));
+}
+
+renderBoard();
+</script>
+</body>
+</html>
